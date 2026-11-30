@@ -129,6 +129,26 @@ test("allow-listed operator, directory unreachable → unverifiable", async () =
   assert.equal(r.sig_agent, "chatgpt.com");
 });
 
+test("keyid given as the directory's short `kid` (Google style) → valid; unknown kid → invalid", async () => {
+  const dir = directory(() => [{ ...publicOf(agentB), kid: "mhxuPw" }]);
+  const { c } = checker({ fetch: dir.fetch });
+  const base = await signerFromJWK(agentB as JsonWebKey);
+  const asKid = (kid: string) => async (opts: { agent: string }) => {
+    const headers: Record<string, string> = { "Signature-Agent": `g="${opts.agent}"` };
+    const fields = await sign(new Request(URL_, { headers }), {
+      signer: { ...base, keyid: kid },
+      created: T0,
+      expires: new Date(T0.getTime() + 5 * 60_000),
+      nonce: generateNonce(),
+      target: "@target-uri",
+      label: "g",
+    });
+    return { ...headers, "Signature-Input": fields.signatureInput, Signature: fields.signature };
+  };
+  assert.equal((await c.check(req(await asKid("mhxuPw")({ agent: "https://chatgpt.com" })))).sig_status, "valid");
+  assert.equal((await c.check(req(await asKid("nope")({ agent: "https://chatgpt.com" })))).sig_status, "invalid");
+});
+
 test("allow-listed operator, key in directory → valid; cached within TTL", async () => {
   const dir = directory(() => [publicOf(agentB)]);
   const { c, advance } = checker({ fetch: dir.fetch, ttlMs: 60_000 });
