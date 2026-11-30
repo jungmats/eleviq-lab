@@ -164,12 +164,13 @@ test("signalKey: equal signals → equal key; any difference → different key",
 });
 
 test("stored 'invalid' from a signer not on the allow-list reads as unchecked, not Invalid signature", () => {
-  // Production row 2026-11-17 14:17: DuckDuckBot, sig_agent bot.duckduckgo.com, logged invalid.
+  // Shape of production row 2026-11-17 14:17 (DuckDuckBot, logged invalid while bot.duckduckgo.com
+  // was not on the list; it is since 2026-11-30, so a stand-in signer is used here).
   const c = deriveVisitor({
     ua_match: "DuckDuckBot",
     ua_raw: "DuckDuckBot/1.1; (+http://duckduckgo.com/duckduckbot.html)",
     sig_status: "invalid",
-    sig_agent: "bot.duckduckgo.com",
+    sig_agent: "bot.unlisted.example",
     internal: 0,
   });
   assert.ok(!c.flags.includes("signature-invalid"));

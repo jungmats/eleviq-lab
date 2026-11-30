@@ -361,3 +361,10 @@ td.zero { color: var(--text-muted); }
 #scope-hint a {
   color: var(--cyan);
 }
+
+/* "Agents and bots we recognise" — an in-text link and a wider overlay. */
+.quiet-link { color: inherit; text-decoration: underline dotted; }
+.quiet-link:hover, .quiet-link:focus-visible { color: var(--cyan); }
+.overlay-wide { width: min(820px, calc(100vw - 32px)); }
+.overlay-wide h4 { margin: 1rem 0 0.3rem; color: var(--heading-color); font-size: 0.95rem; }
+.overlay-wide .log-table { width: 100%; }

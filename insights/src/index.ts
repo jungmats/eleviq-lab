@@ -13,6 +13,7 @@
  * eleviq.solutions itself, so it is not left open. See PLAN.md.
  */
 import { handleInsights } from "./routes/insights.ts";
+import { supported } from "./routes/supported.ts";
 import { json } from "./lib/http.ts";
 import type { Env } from "./lib/env.ts";
 
@@ -28,8 +29,12 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/supported" && request.method === "GET") {
+      return json(supported());
+    }
+
     if (url.pathname.startsWith("/api/")) {
-      return json({ error: "not_found", endpoints: ["/api/insights"] }, 404);
+      return json({ error: "not_found", endpoints: ["/api/insights", "/api/supported"] }, 404);
     }
 
     // Static files (public/) are matched before this Worker runs at all —

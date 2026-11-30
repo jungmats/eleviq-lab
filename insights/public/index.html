@@ -79,7 +79,6 @@
           <div id="kinds-body"></div>
         </dialog>
 
-        <div id="period-notes" class="period-notes"></div>
 
         <form id="path-jump" class="path-jump">
           <label for="path-input" class="label">Jump to a page (exact path — not every page makes the top 15)</label>
@@ -203,7 +202,17 @@
           visitor is, an <b>evidence level</b>. The <b>i</b> buttons next to the filters explain
           each kind, each level, and what this method cannot see.</p>
         <p>The classification runs when this page loads, over the stored signals, so
-          older visits are shown with the same rules as new ones.</p>
+          older visits are shown with the same rules as new ones.<span id="period-notes"></span>
+          The <a href="#" class="quiet-link" id="supported-link">list of agents and bots we recognise</a>
+          shows which ones we can name, and how sure we can be about each.</p>
+
+        <dialog class="overlay overlay-wide" id="supported-dialog" aria-labelledby="supported-title">
+          <div class="overlay-head">
+            <h3 id="supported-title">Agents and bots we recognise</h3>
+            <button type="button" class="overlay-close" data-close aria-label="Close">×</button>
+          </div>
+          <div id="supported-body"><p class="hint">Loading…</p></div>
+        </dialog>
         <p>This page shows real production traffic to <code>eleviq.solutions</code>, so it
           sits behind <b>Cloudflare Access</b>.</p>
       </section>

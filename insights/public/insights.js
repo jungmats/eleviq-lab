@@ -160,6 +160,7 @@ function setupControls() {
   // DSH-5: explanations open as overlays from the (i) buttons.
   setupDialog("legend-info", "legend-dialog");
   setupDialog("kinds-info", "kinds-dialog");
+  setupSupported();
 
   const input = $("path-input");
   if (state.path) input.value = state.path;
@@ -171,6 +172,47 @@ function setupControls() {
   });
 
   $("refresh").addEventListener("click", load);
+}
+
+/** "Agents and bots we recognise" overlay: loaded from /api/supported on first open. */
+function setupSupported() {
+  const dlg = $("supported-dialog");
+  let loaded = false;
+  $("supported-link").addEventListener("click", async (ev) => {
+    ev.preventDefault();
+    if (typeof dlg.showModal === "function") dlg.showModal();
+    else dlg.setAttribute("open", "");
+    if (loaded) return;
+    try {
+      const res = await fetch("/api/supported");
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.detail || d.error || `HTTP ${res.status}`);
+      const L = legend ? legend.levels : { verified: "Verified", attested: "Attested", declared: "Declared" };
+      $("supported-body").innerHTML = `
+        <h4>Checked signatures — shown as ${esc(L.verified)}</h4>
+        <p class="hint">These operators sign their requests (Web Bot Auth) and we check the signature against their published keys.
+          Not every request of theirs is signed; unsigned ones fall back to the lists below.</p>
+        <div class="table-scroll"><table class="log-table">
+          <thead><tr><th>Signer</th><th>Shown as</th><th>Operator</th><th>Kind</th></tr></thead>
+          <tbody>${d.signers.map((s) => `<tr><td>${esc(s.signer)}</td><td>${esc(s.product)}</td><td>${esc(s.operator)}</td><td>${esc(kindLabel(s.kind))}</td></tr>`).join("")}</tbody>
+        </table></div>
+        <h4>Names we recognise in the User-Agent — shown as ${esc(L.declared)}, or ${esc(L.attested)} when Cloudflare confirms</h4>
+        <p class="hint">A User-Agent is text the visitor chooses, so on its own it is a claim. "Cloudflare confirms" marks names Cloudflare
+          normally attests; when it does not, the visit is flagged.</p>
+        <div class="table-scroll"><table class="log-table">
+          <thead><tr><th>Name</th><th>Operator</th><th>Kind</th><th>Cloudflare confirms</th></tr></thead>
+          <tbody>${d.user_agents.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.operator)}</td><td>${esc(kindLabel(u.kind))}</td><td>${u.cloudflare_attests ? "yes" : ""}</td></tr>`).join("")}</tbody>
+        </table></div>
+        <p class="hint">Any other visitor Cloudflare recognises is shown too, named after Cloudflare's category (for example "AI Crawler").
+          Signed visitors not on the first list appear in "Signed, not checked".</p>`;
+      loaded = true;
+    } catch (err) {
+      $("supported-body").innerHTML = `<p class="hint">Could not load: ${esc(String(err && err.message ? err.message : err))}</p>`;
+    }
+  });
+  dlg.addEventListener("click", (e) => {
+    if (e.target === dlg || e.target.closest("[data-close]")) dlg.close ? dlg.close() : dlg.removeAttribute("open");
+  });
 }
 
 /** Modal overlay: opened by its (i) button; closed by ×, Escape (native) or a click outside. */
@@ -251,10 +293,15 @@ function renderNotes(data) {
   const lines = [];
   const sig = data.notes.sig_checked_from;
   const int = data.notes.internal_from;
-  // DSH-13, INT-5 (wording from the requirements).
-  if (sig.reaches_before) lines.push(sig.date ? `Signatures not checked before ${fmtDate(sig.date)}.` : "Signatures not checked yet.");
-  if (int.reaches_before) lines.push(int.date ? `ElevIQ test traffic not separated before ${fmtDate(int.date)}.` : "ElevIQ test traffic not separated yet.");
-  $("period-notes").innerHTML = lines.map((l) => `<p class="hint period-note">${esc(l)}</p>`).join("");
+  // DSH-13, INT-5 — part of "Where this data comes from", not above the charts. Both started
+  // together, so one sentence when the dates match.
+  if (sig.reaches_before && int.reaches_before && sig.date && sig.date === int.date) {
+    lines.push(`Signatures were not checked, and ElevIQ test traffic not separated, before ${fmtDate(sig.date)}.`);
+  } else {
+    if (sig.reaches_before) lines.push(sig.date ? `Signatures were not checked before ${fmtDate(sig.date)}.` : "Signatures are not checked yet.");
+    if (int.reaches_before) lines.push(int.date ? `ElevIQ test traffic was not separated before ${fmtDate(int.date)}.` : "ElevIQ test traffic is not separated yet.");
+  }
+  $("period-notes").textContent = lines.length ? " " + lines.join(" ") : "";
 }
 
 function renderStats(summary) {

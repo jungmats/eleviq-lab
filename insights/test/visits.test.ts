@@ -162,18 +162,18 @@ test("events carry the stored User-Agent for the hover, null when not stored", (
 });
 
 test("unchecked signers: one row per signer not on the allow-list; listed signers and unsigned rows never appear", () => {
-  const river = (period: string, n: number): Tuple => ({ sig_status: "unverifiable", sig_agent: "river.ai", cf_bot_category: "AI Crawler", internal: 0, n, period, path: "/" });
-  const unknownDeclared: Tuple = { sig_status: "unverifiable", sig_agent: "iframely.com", internal: 0, n: 2, period: "2026-11-20", path: "/" };
+  const river = (period: string, n: number): Tuple => ({ sig_status: "unverifiable", sig_agent: "river.example", cf_bot_category: "AI Crawler", internal: 0, n, period, path: "/" });
+  const unknownDeclared: Tuple = { sig_status: "unverifiable", sig_agent: "iframe.example", internal: 0, n: 2, period: "2026-11-20", path: "/" };
   // Logged unverifiable before muse.ai was on the list: no longer a candidate.
   const museOld: Tuple = { sig_status: "unverifiable", sig_agent: "muse.ai", internal: 0, n: 4, period: "2026-11-19", path: "/" };
   // An invalid signature from an unlisted signer is treated as unchecked, too.
-  const unlistedInvalid: Tuple = { sig_status: "invalid", sig_agent: "iframely.com", internal: 0, n: 1, period: "2026-11-25", path: "/" };
+  const unlistedInvalid: Tuple = { sig_status: "invalid", sig_agent: "iframe.example", internal: 0, n: 1, period: "2026-11-25", path: "/" };
   const a = aggregateWindow([...TUPLES, river("2026-11-23", 10), river("2026-11-24", 12), unknownDeclared, museOld, unlistedInvalid], ALL);
-  assert.deepEqual(a.unchecked_signers.map((s) => [s.signer, s.total]), [["river.ai", 22], ["iframely.com", 3]]);
+  assert.deepEqual(a.unchecked_signers.map((s) => [s.signer, s.total]), [["river.example", 22], ["iframe.example", 3]]);
   const r = a.unchecked_signers[0];
   assert.deepEqual([r.first, r.last, r.levels.attested, r.levels.declared, r.kinds], ["2026-11-23", "2026-11-24", 22, 0, ["ai-training"]]);
   const i = a.unchecked_signers[1];
-  assert.deepEqual([i.names, i.levels.declared, i.first, i.last], [["iframely.com"], 3, "2026-11-20", "2026-11-25"]);
+  assert.deepEqual([i.names, i.levels.declared, i.first, i.last], [["iframe.example"], 3, "2026-11-20", "2026-11-25"]);
   // Empty when nothing signs from outside the list — the dashboard then hides the block.
   assert.deepEqual(aggregateWindow(TUPLES, ALL).unchecked_signers, []);
 });
