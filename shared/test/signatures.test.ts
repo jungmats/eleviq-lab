@@ -25,6 +25,8 @@ test("more specific names win over names they contain", () => {
   assert.equal(matchUserAgent("Mozilla/5.0 (compatible; Claude-SearchBot/1.0)")?.name, "Claude-SearchBot");
   assert.equal(matchUserAgent("Mozilla/5.0 (compatible; ClaudeBot/1.0)")?.name, "ClaudeBot");
   assert.equal(matchUserAgent("Mozilla/5.0 (compatible; bingbot/2.0)")?.name, "Bingbot");
+  assert.equal(matchUserAgent("Mozilla/5.0 (compatible; ExaUser/1.0; +https://exauser.crawler.exa.ai)")?.name, "ExaUser");
+  assert.equal(matchUserAgent("Mozilla/5.0 (compatible; ExaSearchBot/1.0; +https://crawler.exa.ai/)")?.name, "ExaSearchBot");
 });
 
 test("no match for browsers, libraries and empty", () => {

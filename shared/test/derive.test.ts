@@ -73,6 +73,16 @@ test("row 4 variant: a valid signature is never 'contradicted', even without Clo
   assert.deepEqual(r.flags, []);
 });
 
+test("valid signature: a UA name from the same operator sets name and kind (Exa signs crawler and assistant)", () => {
+  const user = deriveVisitor(row({ ua_match: "ExaUser", sig_status: "valid", sig_agent: "exauser.crawler.exa.ai" }));
+  assert.deepEqual(user, expect({ kind: "ai-assistant", level: "verified", method: "web-bot-auth", name: "ExaUser" }));
+  const bot = deriveVisitor(row({ ua_match: "ExaSearchBot", sig_status: "valid", sig_agent: "exauser.crawler.exa.ai" }));
+  assert.deepEqual(bot, expect({ kind: "search", level: "verified", method: "web-bot-auth", name: "ExaSearchBot" }));
+  // A UA from another operator never overrides the signer.
+  const other = deriveVisitor(row({ ua_match: "GPTBot", sig_status: "valid", sig_agent: "muse.ai" }));
+  assert.deepEqual(other, expect({ kind: "ai-assistant", level: "verified", method: "web-bot-auth", name: "Muse" }));
+});
+
 test("unverifiable signature from an allow-listed operator keeps its kind and product", () => {
   const r = deriveVisitor(row({ sig_status: "unverifiable", sig_agent: "chatgpt.com" }));
   assert.deepEqual(r, expect({ kind: "ai-assistant", level: "declared", method: "signature-agent", name: "ChatGPT agent", notes: ["sig-unchecked"] }));
