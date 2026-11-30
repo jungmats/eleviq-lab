@@ -127,6 +127,7 @@ export async function handleInsights(request: Request, env: Env): Promise<Respon
     top_pages: path ? [] : agg.top_pages,
     agents: agg.agents,
     referrals: agg.referrals,
+    unchecked_signers: agg.unchecked_signers,
     entries,
     entries_scanned: scanned,
     entries_capped: entries.length < f.limit && scanned >= SCAN_MAX,

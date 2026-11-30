@@ -275,6 +275,19 @@ function renderAgents(agents) {
       <td><b>${a.total}</b></td></tr>`).join("") || `<tr><td colspan="8">No named agents in this view.</td></tr>`;
 }
 
+function renderSigners(signers) {
+  const L = legend.levels;
+  $("signers-block").hidden = !signers.length;
+  if (!signers.length) return;
+  $("signers-head").innerHTML = `<tr><th>Signer</th><th>Shown as</th><th>Kind</th><th>${esc(L.attested)}</th><th>${esc(L.declared)}</th><th>First seen</th><th>Last seen</th><th>Total</th></tr>`;
+  const cell = (n) => `<td class="${n ? "" : "zero"}">${n}</td>`;
+  $("signers-rows").innerHTML = signers.map((s) => `<tr>
+      <td>${esc(s.signer)}</td><td>${esc(s.names.join(" / "))}</td><td>${esc(s.kinds.map(kindLabel).join(" / "))}</td>
+      ${cell(s.levels.attested)}${cell(s.levels.declared)}
+      <td>${esc(s.first ? fmtDate(s.first) : "")}</td><td>${esc(s.last ? fmtDate(s.last) : "")}</td>
+      <td><b>${s.total}</b></td></tr>`).join("");
+}
+
 function renderReferrals(referrals) {
   $("referrals-hint").hidden = !state.hidePeople;
   $("referrals-rows").innerHTML =
@@ -424,6 +437,7 @@ async function load() {
     renderStats(data.summary);
     renderCharts(data);
     renderAgents(data.agents);
+    renderSigners(data.unchecked_signers || []);
     renderReferrals(data.referrals);
     renderTopPages(data.top_pages || []);
     renderTable(data);

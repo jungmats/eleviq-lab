@@ -126,6 +126,18 @@
           </div>
         </div>
 
+        <!-- Unknown signers: shown only when there are any -->
+        <div class="block" id="signers-block" hidden>
+          <p class="pane-title">Signed, not checked — last 30 days, per signer</p>
+          <p class="hint">These visitors sign their requests (Web Bot Auth), but their signer is not on our list, so the signature was not checked. Their visits keep the kind and evidence level shown in the other tables.</p>
+          <div class="table-scroll">
+            <table class="log-table" id="signers-table">
+              <thead id="signers-head"></thead>
+              <tbody id="signers-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- DSH-7 -->
         <div class="block">
           <p class="pane-title">People referred by AI assistants — last 30 days</p>

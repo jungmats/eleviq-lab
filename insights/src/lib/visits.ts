@@ -8,7 +8,7 @@
  *
  * Requirements: agent-analytics/requirements-visitor-evidence.md DSH-1–13, INT-3–5.
  */
-import { deriveVisitor, signalKey, type Flag, type Kind, type Level, type VisitorClass, type VisitorSignals } from "../../../shared/index.ts";
+import { deriveVisitor, operatorByHost, signalKey, type Flag, type Kind, type Level, type VisitorClass, type VisitorSignals } from "../../../shared/index.ts";
 
 export const KINDS: readonly Kind[] = ["people", "ai-assistant", "search", "ai-training", "other-bot", "unknown"];
 export const LEVELS: readonly (Level | "none")[] = ["verified", "attested", "declared", "none"];
@@ -125,6 +125,24 @@ export interface AgentRow {
   flags: Record<"contradicted" | "signature-invalid", number>;
 }
 
+/**
+ * A signer that signed requests but is not on the operator allow-list, so its
+ * signatures were never checked (LOG-8) — a candidate to add. Signers added
+ * to the list since drop out, even for visits logged before.
+ */
+export interface SignerRow {
+  /** Signature-Agent host. */
+  signer: string;
+  /** How these visits are shown today (name per deriveVisitor), most visits first. */
+  names: string[];
+  kinds: Kind[];
+  levels: Record<Level | "none", number>;
+  total: number;
+  /** First and last day seen in the window (UTC). */
+  first: string | null;
+  last: string | null;
+}
+
 export interface Aggregates {
   summary: {
     total: number;
@@ -136,7 +154,17 @@ export interface Aggregates {
   top_pages: { path: string; n: number; ai_n: number; share: number }[];
   agents: AgentRow[];
   referrals: { by: string; referer: number; utm: number; total: number }[];
+  unchecked_signers: SignerRow[];
 }
+
+/** Signer host of an unchecked signature from a signer not on the allow-list, else null. */
+function uncheckedSigner(t: Tuple, c: VisitorClass): string | null {
+  const host = t.sig_agent ? String(t.sig_agent).toLowerCase() : "";
+  if (!host || !c.notes.includes("sig-unchecked")) return null;
+  return operatorByHost(host) ? null : host;
+}
+
+const byCount = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k]) => k);
 
 const zero = <K extends string>(keys: readonly K[]) => Object.fromEntries(keys.map((k) => [k, 0])) as Record<K, number>;
 
@@ -153,6 +181,8 @@ export function aggregateWindow(tuples: Tuple[], f: Filters, classify = classifi
   const pages = new Map<string, { n: number; ai_n: number }>();
   const agents = new Map<string, AgentRow & { byKind: Record<string, number> }>();
   const refs = new Map<string, { referer: number; utm: number }>();
+  type SignerAcc = Omit<SignerRow, "names" | "kinds"> & { names: Map<string, number>; kinds: Map<string, number> };
+  const signers = new Map<string, SignerAcc>();
   let total = 0;
 
   for (const t of tuples) {
@@ -181,6 +211,20 @@ export function aggregateWindow(tuples: Tuple[], f: Filters, classify = classifi
       for (const fl of c.flags) if (fl === "contradicted" || fl === "signature-invalid") add(a.flags, fl, t.n);
       agents.set(c.name, a);
     }
+    const signer = uncheckedSigner(t, c);
+    if (signer) {
+      const s = signers.get(signer) ?? { signer, names: new Map(), kinds: new Map(), levels: zero(LEVELS), total: 0, first: null, last: null };
+      s.total += t.n;
+      add(s.levels, levelKey(c), t.n);
+      const name = c.name ?? signer;
+      s.names.set(name, (s.names.get(name) ?? 0) + t.n);
+      s.kinds.set(c.kind, (s.kinds.get(c.kind) ?? 0) + t.n);
+      if (t.period) {
+        if (!s.first || t.period < s.first) s.first = t.period;
+        if (!s.last || t.period > s.last) s.last = t.period;
+      }
+      signers.set(signer, s);
+    }
     // DSH-7: people referred by an assistant.
     if (c.kind === "people" && c.referral) {
       const r = refs.get(c.referral.by) ?? { referer: 0, utm: 0 };
@@ -205,6 +249,9 @@ export function aggregateWindow(tuples: Tuple[], f: Filters, classify = classifi
     referrals: [...refs]
       .map(([by, r]) => ({ by, ...r, total: r.referer + r.utm }))
       .sort((a, b) => b.total - a.total || a.by.localeCompare(b.by)),
+    unchecked_signers: [...signers.values()]
+      .map((s) => ({ ...s, names: byCount(s.names), kinds: byCount(s.kinds) as Kind[] }))
+      .sort((a, b) => b.total - a.total || a.signer.localeCompare(b.signer)),
   };
 }
 
